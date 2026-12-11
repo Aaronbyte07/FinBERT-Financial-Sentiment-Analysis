@@ -1,0 +1,197 @@
+{
+  "model": "ProsusAI/finbert",
+  "results": [
+    {
+      "text": "OPEC+ agrees to surprise output cut of 1 million barrels per day",
+      "positive": 0.8113,
+      "negative": 0.0671,
+      "neutral": 0.1216,
+      "label": "positive",
+      "net_score": 0.7442,
+      "signal": "bullish",
+      "instruments": [
+        "oil"
+      ]
+    },
+    {
+      "text": "Brent crude surges as Middle East tensions escalate",
+      "positive": 0.3167,
+      "negative": 0.6048,
+      "neutral": 0.0784,
+      "label": "negative",
+      "net_score": -0.2881,
+      "signal": "neutral",
+      "instruments": [
+        "oil"
+      ]
+    },
+    {
+      "text": "US crude inventories build by 5 million barrels, far above expectations",
+      "positive": 0.9374,
+      "negative": 0.0365,
+      "neutral": 0.0261,
+      "label": "positive",
+      "net_score": 0.901,
+      "signal": "bullish",
+      "instruments": [
+        "oil"
+      ]
+    },
+    {
+      "text": "Libya restarts oil production after ceasefire agreement",
+      "positive": 0.0588,
+      "negative": 0.3718,
+      "neutral": 0.5693,
+      "label": "neutral",
+      "net_score": -0.313,
+      "signal": "neutral",
+      "instruments": [
+        "oil"
+      ]
+    },
+    {
+      "text": "Federal Reserve signals two more rate hikes this year, markets rattled",
+      "positive": 0.2584,
+      "negative": 0.5724,
+      "neutral": 0.1692,
+      "label": "negative",
+      "net_score": -0.314,
+      "signal": "neutral",
+      "instruments": [
+        "nas100"
+      ]
+    },
+    {
+      "text": "CPI comes in hotter than expected, core inflation sticky",
+      "positive": 0.1935,
+      "negative": 0.7744,
+      "neutral": 0.0321,
+      "label": "negative",
+      "net_score": -0.581,
+      "signal": "bearish",
+      "instruments": [
+        "nas100"
+      ]
+    },
+    {
+      "text": "Fed pauses rate hikes, signals dovish pivot ahead",
+      "positive": 0.1163,
+      "negative": 0.2862,
+      "neutral": 0.5976,
+      "label": "neutral",
+      "net_score": -0.1699,
+      "signal": "neutral",
+      "instruments": [
+        "nas100"
+      ]
+    },
+    {
+      "text": "Nvidia blows past earnings estimates, raises guidance sharply",
+      "positive": 0.0278,
+      "negative": 0.9298,
+      "neutral": 0.0424,
+      "label": "negative",
+      "net_score": -0.9021,
+      "signal": "bearish",
+      "instruments": [
+        "nas100"
+      ]
+    },
+    {
+      "text": "German manufacturing PMI falls to 12-year low amid energy crisis",
+      "positive": 0.0123,
+      "negative": 0.9678,
+      "neutral": 0.0199,
+      "label": "negative",
+      "net_score": -0.9555,
+      "signal": "bearish",
+      "instruments": [
+        "dax"
+      ]
+    },
+    {
+      "text": "ECB cuts rates by 25bps, euro weakens against dollar",
+      "positive": 0.0306,
+      "negative": 0.948,
+      "neutral": 0.0214,
+      "label": "negative",
+      "net_score": -0.9174,
+      "signal": "bearish",
+      "instruments": [
+        "dax"
+      ]
+    },
+    {
+      "text": "Safe haven demand lifts gold as geopolitical uncertainty spikes",
+      "positive": 0.3363,
+      "negative": 0.5717,
+      "neutral": 0.092,
+      "label": "negative",
+      "net_score": -0.2354,
+      "signal": "neutral",
+      "instruments": [
+        "gold"
+      ]
+    },
+    {
+      "text": "Dollar index hits 6-month high, gold under pressure",
+      "positive": 0.7706,
+      "negative": 0.1114,
+      "neutral": 0.118,
+      "label": "positive",
+      "net_score": 0.6592,
+      "signal": "bullish",
+      "instruments": [
+        "gold"
+      ]
+    },
+    {
+      "text": "Markets open mixed ahead of key economic data this week",
+      "positive": 0.5463,
+      "negative": 0.3797,
+      "neutral": 0.0739,
+      "label": "positive",
+      "net_score": 0.1666,
+      "signal": "neutral",
+      "instruments": []
+    }
+  ],
+  "instruments": {
+    "dax": {
+      "instrument": "dax",
+      "signal": "bearish",
+      "mean_positive": 0.0215,
+      "mean_negative": 0.9579,
+      "mean_net_score": -0.9365,
+      "n_matched": 2,
+      "n_total": 13
+    },
+    "gold": {
+      "instrument": "gold",
+      "signal": "neutral",
+      "mean_positive": 0.5534,
+      "mean_negative": 0.3416,
+      "mean_net_score": 0.2119,
+      "n_matched": 2,
+      "n_total": 13
+    },
+    "nas100": {
+      "instrument": "nas100",
+      "signal": "neutral",
+      "mean_positive": 0.149,
+      "mean_negative": 0.6407,
+      "mean_net_score": -0.4917,
+      "n_matched": 4,
+      "n_total": 13
+    },
+    "oil": {
+      "instrument": "oil",
+      "signal": "neutral",
+      "mean_positive": 0.5311,
+      "mean_negative": 0.2701,
+      "mean_net_score": 0.261,
+      "n_matched": 4,
+      "n_total": 13
+    }
+  }
+}

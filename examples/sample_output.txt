@@ -1,0 +1,21 @@
+label    signal       net    pos    neg    neu  instruments   text
+----------------------------------------------------------------------------------------------------
+positive bullish   +0.744  0.811  0.067  0.122  oil           OPEC+ agrees to surprise output cut of 1 million barrels per
+negative neutral   -0.288  0.317  0.605  0.078  oil           Brent crude surges as Middle East tensions escalate
+positive bullish   +0.901  0.937  0.036  0.026  oil           US crude inventories build by 5 million barrels, far above e
+neutral  neutral   -0.313  0.059  0.372  0.569  oil           Libya restarts oil production after ceasefire agreement
+negative neutral   -0.314  0.258  0.572  0.169  nas100        Federal Reserve signals two more rate hikes this year, marke
+negative bearish   -0.581  0.194  0.774  0.032  nas100        CPI comes in hotter than expected, core inflation sticky
+neutral  neutral   -0.170  0.116  0.286  0.598  nas100        Fed pauses rate hikes, signals dovish pivot ahead
+negative bearish   -0.902  0.028  0.930  0.042  nas100        Nvidia blows past earnings estimates, raises guidance sharpl
+negative bearish   -0.956  0.012  0.968  0.020  dax           German manufacturing PMI falls to 12-year low amid energy cr
+negative bearish   -0.917  0.031  0.948  0.021  dax           ECB cuts rates by 25bps, euro weakens against dollar
+negative neutral   -0.235  0.336  0.572  0.092  gold          Safe haven demand lifts gold as geopolitical uncertainty spi
+positive bullish   +0.659  0.771  0.111  0.118  gold          Dollar index hits 6-month high, gold under pressure
+positive neutral   +0.167  0.546  0.380  0.074  -             Markets open mixed ahead of key economic data this week
+
+Per-instrument sentiment
+  dax     bearish  mean_net=-0.936  (2/13 headlines)
+  gold    neutral  mean_net=+0.212  (2/13 headlines)
+  nas100  neutral  mean_net=-0.492  (4/13 headlines)
+  oil     neutral  mean_net=+0.261  (4/13 headlines)
