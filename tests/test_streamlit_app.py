@@ -36,7 +36,7 @@ def test_single_headline(app):
     assert not app.exception
     values = {m.label: m.value for m in app.metric}
     assert values["Predicted sentiment"] == "positive"
-    assert values["Tone signal"] == "bullish"
+    assert values["Tone signal"] == "strong positive"
 
 
 def test_single_headline_empty_input_warns(app):
@@ -51,7 +51,7 @@ def test_threshold_change_relabels_without_rerunning_model(app, fake_classifier)
     calls = fake_classifier.calls
     app.sidebar.slider[0].set_value(0.95).run()
     assert fake_classifier.calls == calls
-    assert {m.label: m.value for m in app.metric}["Tone signal"] == "neutral"
+    assert {m.label: m.value for m in app.metric}["Tone signal"] == "no clear tone"
 
 
 def test_batch_paste(app):

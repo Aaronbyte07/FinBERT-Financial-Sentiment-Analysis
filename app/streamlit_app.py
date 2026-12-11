@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from finbert_sentiment import MODEL_NAME, SignalConfig  # noqa: E402
 from finbert_sentiment.dashboard import (  # noqa: E402
     DISCLAIMER,
+    TONE_SIGNAL_NAMES,
     INSTRUMENT_NAMES,
     MAX_HEADLINES,
     InputError,
@@ -129,7 +130,8 @@ with tab_single:
             c1, c2, c3, c4 = st.columns(4)
             c1.metric("Predicted sentiment", r.label)
             c2.metric("Confidence", f"{confidence(r):.0%}")
-            c3.metric("Tone signal", r.signal)
+            c3.metric("Tone signal", TONE_SIGNAL_NAMES.get(r.signal, r.signal),
+                      help="Thresholded tone from the sidebar settings. Not a price direction.")
             c4.metric("Net score", f"{r.net_score:+.2f}", help="P(positive) - P(negative)")
             st.bar_chart(
                 pd.DataFrame(

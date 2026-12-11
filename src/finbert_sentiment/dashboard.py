@@ -29,6 +29,15 @@ INSTRUMENT_NAMES: dict[str, str] = {
     "nas100": "Nasdaq-100",
 }
 
+# The package's signal values are "bullish" / "bearish" / "neutral" (kept for
+# API compatibility). They are thresholded TONE, not market direction, so the
+# dashboard shows them in tone language to avoid implying a price view.
+TONE_SIGNAL_NAMES: dict[str, str] = {
+    "bullish": "strong positive",
+    "bearish": "strong negative",
+    "neutral": "no clear tone",
+}
+
 MAX_HEADLINES = 500
 MAX_UPLOAD_BYTES = 2_000_000
 TEXT_COLUMN_CANDIDATES = ("headline", "headlines", "text", "title", "news", "sentence")
@@ -209,7 +218,7 @@ def results_frame(results: Sequence[SentimentResult]) -> pd.DataFrame:
             "negative": r.negative,
             "neutral": r.neutral,
             "net_score": r.net_score,
-            "tone_signal": r.signal,
+            "tone_signal": TONE_SIGNAL_NAMES.get(r.signal, r.signal),
             "instruments": ", ".join(INSTRUMENT_NAMES.get(i, i) for i in r.instruments),
             "warnings": " ".join(uncertainty_warnings(r)),
         })
@@ -254,7 +263,7 @@ def instrument_frame(results: Sequence[SentimentResult], cfg: SignalConfig) -> p
             "mean_positive": s.mean_positive,
             "mean_negative": s.mean_negative,
             "mean_net_score": s.mean_net_score,
-            "aggregate_tone_signal": s.signal if s.n_matched else "no headlines",
+            "aggregate_tone_signal": TONE_SIGNAL_NAMES.get(s.signal, s.signal) if s.n_matched else "no headlines",
             "low_sample_warning": "Fewer than 3 headlines" if 0 < s.n_matched < 3 else "",
         })
     return pd.DataFrame(rows)

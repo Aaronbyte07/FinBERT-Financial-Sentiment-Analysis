@@ -178,6 +178,7 @@ def test_results_frame_columns(fake_classifier):
     df = results_frame(score_texts(["Oil surges"], fake_classifier))
     assert list(df.columns)[:3] == ["headline", "predicted_sentiment", "confidence"]
     assert df.loc[0, "instruments"] == "Crude oil (WTI / Brent)"
+    assert df.loc[0, "tone_signal"] == "strong positive"  # tone wording, not "bullish"
     assert results_frame([]).empty
 
 
