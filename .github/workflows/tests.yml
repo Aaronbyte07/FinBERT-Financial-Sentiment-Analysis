@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install -r requirements-dev.txt
-      - name: Unit tests (no model download)
+      - name: Unit, dashboard and evaluation-logic tests (no model download)
         run: pytest -m "not integration" -v
 
   integration:

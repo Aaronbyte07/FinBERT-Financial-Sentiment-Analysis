@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "finbert-sentiment"
-version = "1.0.0"
+version = "1.1.0"
 description = "Financial news sentiment analysis built on the pretrained FinBERT model"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -22,7 +22,8 @@ eval = [
     "matplotlib>=3.7",
     "vaderSentiment>=3.3.2",
 ]
-dev = ["pytest>=7.4"]
+dashboard = ["streamlit>=1.50,<2", "pandas>=2.0"]
+dev = ["pytest>=7.4", "numpy>=1.24", "pandas>=2.0", "scikit-learn>=1.3", "matplotlib>=3.7", "streamlit>=1.50,<2"]
 
 [project.scripts]
 finbert-sentiment = "finbert_sentiment.cli:main"

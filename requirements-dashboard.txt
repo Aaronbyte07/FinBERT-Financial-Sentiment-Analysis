@@ -1,0 +1,3 @@
+# Streamlit dashboard (app/streamlit_app.py). Also needs requirements.txt for the model.
+streamlit>=1.50,<2
+pandas>=2.0
