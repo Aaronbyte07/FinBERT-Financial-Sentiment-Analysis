@@ -75,7 +75,14 @@ def render_csv(results: list[SentimentResult]) -> str:
 
 def main(argv: list[str] | None = None, classifier: SentimentClassifier | None = None) -> int:
     args = build_parser().parse_args(argv)
-    texts = read_inputs(args)
+    try:
+        texts = read_inputs(args)
+    except FileNotFoundError:
+        print(f"error: file not found: {args.file}", file=sys.stderr)
+        return 2
+    except (UnicodeDecodeError, IsADirectoryError, PermissionError) as exc:
+        print(f"error: cannot read {args.file}: {exc.__class__.__name__}", file=sys.stderr)
+        return 2
     if not texts:
         print("error: no input text (pass headlines or --file)", file=sys.stderr)
         return 2

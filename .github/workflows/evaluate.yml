@@ -9,8 +9,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/**"
-      - "scripts/**"
+      - "src/finbert_sentiment/model.py"
+      - "src/finbert_sentiment/scoring.py"
+      - "src/finbert_sentiment/config.py"
+      - "src/finbert_sentiment/evaluation.py"
+      - "scripts/evaluate.py"
+      - "src/finbert_sentiment/cli.py"
       - "data/sample_headlines.txt"
       - ".github/workflows/evaluate.yml"
 

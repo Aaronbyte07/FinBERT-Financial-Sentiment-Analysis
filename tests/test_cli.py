@@ -56,3 +56,16 @@ def test_threshold_flags(fake_classifier, capsys):
     # "Weak" gives P(neg)=0.45: neutral by default, bearish with a looser threshold
     main(["Weak demand", "--format", "json", "--min-confidence", "0.4"], classifier=fake_classifier)
     assert json.loads(capsys.readouterr().out)["results"][0]["signal"] == "bearish"
+
+
+def test_missing_file_is_a_clean_error(tmp_path, capsys, fake_classifier):
+    code = main(["--file", str(tmp_path / "nope.txt")], classifier=fake_classifier)
+    assert code == 2
+    assert "file not found" in capsys.readouterr().err
+
+
+def test_binary_file_is_a_clean_error(tmp_path, capsys, fake_classifier):
+    bad = tmp_path / "bad.txt"
+    bad.write_bytes(b"\xff\xfe\xfa\x00\x81")
+    assert main(["--file", str(bad)], classifier=fake_classifier) == 2
+    assert "cannot read" in capsys.readouterr().err
