@@ -1,0 +1,15 @@
+# Sample financial headlines (hand-written examples, one per line).
+# Lines starting with # are ignored.
+OPEC+ agrees to surprise output cut of 1 million barrels per day
+Brent crude surges as Middle East tensions escalate
+US crude inventories build by 5 million barrels, far above expectations
+Libya restarts oil production after ceasefire agreement
+Federal Reserve signals two more rate hikes this year, markets rattled
+CPI comes in hotter than expected, core inflation sticky
+Fed pauses rate hikes, signals dovish pivot ahead
+Nvidia blows past earnings estimates, raises guidance sharply
+German manufacturing PMI falls to 12-year low amid energy crisis
+ECB cuts rates by 25bps, euro weakens against dollar
+Safe haven demand lifts gold as geopolitical uncertainty spikes
+Dollar index hits 6-month high, gold under pressure
+Markets open mixed ahead of key economic data this week

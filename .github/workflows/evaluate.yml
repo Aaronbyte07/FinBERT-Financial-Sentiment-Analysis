@@ -1,0 +1,59 @@
+name: evaluate
+
+# Runs the real FinBERT model on a public labelled dataset and commits the
+# resulting metrics, plots and sample outputs to results/ and examples/.
+# Every number in the README comes from a run of this workflow.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "data/sample_headlines.txt"
+      - ".github/workflows/evaluate.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: evaluate
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-finbert-eval-v1
+      - name: Install dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt -r requirements-eval.txt
+      - name: Evaluate FinBERT vs VADER
+        run: python scripts/evaluate.py --out results
+      - name: Generate sample outputs from the sample headlines
+        run: |
+          mkdir -p examples
+          export PYTHONPATH=src
+          python -m finbert_sentiment --file data/sample_headlines.txt --format json --aggregate -o examples/sample_output.json
+          python -m finbert_sentiment --file data/sample_headlines.txt --aggregate -o examples/sample_output.txt
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results examples
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Update evaluation results from CI run ${{ github.run_id }}"
+          git pull --rebase origin main
+          git push origin HEAD:main

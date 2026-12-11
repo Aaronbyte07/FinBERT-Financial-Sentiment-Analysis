@@ -1,0 +1,5 @@
+# Runtime: inference with the pretrained FinBERT model
+# CPU-only torch (smaller download):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.1
+transformers>=4.40,<5

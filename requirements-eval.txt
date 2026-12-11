@@ -1,0 +1,6 @@
+# Evaluation, plots and the VADER baseline (scripts/evaluate.py)
+datasets>=2.18
+pandas>=2.0
+scikit-learn>=1.3
+matplotlib>=3.7
+vaderSentiment>=3.3.2

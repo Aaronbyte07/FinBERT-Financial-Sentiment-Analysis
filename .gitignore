@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environments
+.venv/
+venv/
+env/
+
+# Secrets and local config — never commit these
+.env
+.env.*
+*.key
+*.pem
+secrets.*
+credentials*.json
+
+# Model / dataset caches (downloaded at runtime)
+.cache/
+hf_cache/
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+
+# Private or large local data
+data/private/
+data/raw/
+*.parquet
+
+# Ad-hoc outputs (curated results live in results/ and examples/)
+outputs/
+*.log
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
