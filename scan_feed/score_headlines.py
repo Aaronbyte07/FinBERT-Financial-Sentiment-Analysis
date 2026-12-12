@@ -8,9 +8,11 @@ For every ``inbox/<batch>.csv`` that has no ``outbox/<batch>.json`` yet:
 3. keep only headlines that name the company, using finbert_sentiment's whole-word routing;
 4. score them with the pretrained FinBERT model through the finbert_sentiment package
    (https://github.com/Aaronbyte07/FinBERT-Financial-Sentiment-Analysis);
-5. write ``outbox/<batch>.json`` with per-headline scores, a per-ticker summary and run metadata.
+5. add each ticker's r/wallstreetbets crowding label from ApeWisdom's leaderboard (see wsb.py);
+6. write ``outbox/<batch>.json`` with per-headline scores, a per-ticker summary and run metadata.
 
-FinBERT scores the tone of financial language. It does not predict prices or returns.
+FinBERT scores the tone of financial language, and WallStreetBets mentions measure attention.
+Neither predicts prices or returns.
 """
 
 from __future__ import annotations
@@ -36,6 +38,8 @@ from finbert_sentiment import MODEL_NAME, FinBERTClassifier, SignalConfig, score
 from finbert_sentiment.dashboard import DISCLAIMER, TONE_SIGNAL_NAMES, confidence, uncertainty_warnings
 from finbert_sentiment.routing import match_instruments
 from finbert_sentiment.scoring import SentimentResult, signal_from_probs
+
+import wsb
 
 PACKAGE_REPO = "https://github.com/Aaronbyte07/FinBERT-Financial-Sentiment-Analysis"
 MIN_HEADLINES = 3  # same low-sample threshold the dashboard warns on
@@ -131,14 +135,12 @@ def read_watchlist(path: Path) -> tuple[dict[str, Ticker], list[str]]:
     return tickers, warnings
 
 
-def http_get(url: str, timeout: float = 20.0, retries: int = 2) -> bytes:
+def http_get(url: str, timeout: float = 20.0, retries: int = 2,
+             accept: str = "application/rss+xml, application/xml, text/xml") -> bytes:
     last: Exception | None = None
     for attempt in range(retries + 1):
         try:
-            req = urllib.request.Request(url, headers={
-                "User-Agent": USER_AGENT,
-                "Accept": "application/rss+xml, application/xml, text/xml",
-            })
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.read()
         except Exception as exc:  # reported per source, never fatal for the batch
@@ -322,8 +324,32 @@ class KeywordStandIn:
         return out
 
 
+def load_wsb(offline: bool) -> dict:
+    """Fetch the r/wallstreetbets leaderboard once per run; never fatal."""
+    if offline:
+        return {"error": "skipped: offline run"}
+    try:
+        rows, info = wsb.fetch_leaderboard(lambda url: http_get(url, accept="application/json"))
+    except Exception as exc:
+        return {"error": f"{type(exc).__name__}: {exc}"}
+    return {"rows": rows, "info": info, "fetched_utc": iso(datetime.now(timezone.utc))}
+
+
+def wsb_summary(state: dict) -> dict:
+    info = state.get("info", {})
+    return {
+        "source": wsb.SOURCE,
+        "fetched_utc": state.get("fetched_utc"),
+        "leaderboard_size": info.get("count"),
+        "pages_fetched": info.get("pages_fetched"),
+        "thresholds": wsb.THRESHOLDS,
+        "top": wsb.top_list(state.get("rows", [])),
+        "error": state.get("error"),
+    }
+
+
 def process_batch(csv_path: Path, out_path: Path, clf, cfg: SignalConfig,
-                  args: argparse.Namespace, meta: dict) -> None:
+                  args: argparse.Namespace, meta: dict, wsb_state: dict | None = None) -> None:
     now = datetime.now(timezone.utc)
     payload: dict = {
         "batch": csv_path.stem,
@@ -364,6 +390,14 @@ def process_batch(csv_path: Path, out_path: Path, clf, cfg: SignalConfig,
                      "diagnostics": diagnostics[symbol]}
             for symbol, t in tickers.items()
         }
+        wsb_state = wsb_state or {"error": "not fetched"}
+        by_ticker: dict[str, dict] = {}
+        for row in wsb_state.get("rows", []):
+            by_ticker.setdefault(str(row["ticker"]).upper(), row)
+        for symbol in tickers:
+            payload["tickers"][symbol]["wsb"] = (wsb.reading(symbol, by_ticker) if "rows" in wsb_state
+                                                 else wsb.unknown(wsb_state["error"]))
+        payload["wsb"] = wsb_summary(wsb_state)
         payload["headlines"] = [headline_record(h, r) for h, r in pairs]
         payload["input_warnings"] = input_warnings
         payload["fetch_errors"] = fetch_errors
@@ -383,7 +417,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--max-per-ticker", type=int, default=25)
     ap.add_argument("--min-confidence", type=float, default=defaults.min_confidence)
     ap.add_argument("--neutral-band", type=float, default=defaults.neutral_band)
-    ap.add_argument("--offline", action="store_true", help="skip RSS fetching; score only headlines in the CSV")
+    ap.add_argument("--offline", action="store_true",
+                    help="skip RSS and WallStreetBets fetching; score only headlines in the CSV")
     ap.add_argument("--fake-model", action="store_true", help="testing only: keyword stand-in for FinBERT")
     ap.add_argument("--force", action="store_true", help="re-score batches that already have output")
     args = ap.parse_args(argv)
@@ -406,9 +441,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             "commit": args.finbert_commit or None,
         },
     }
+    wsb_state = load_wsb(args.offline)
     for path in pending:
         out = outbox / f"{path.stem}.json"
-        process_batch(path, out, clf, cfg, args, meta)
+        process_batch(path, out, clf, cfg, args, meta, wsb_state)
         print(f"Scored {path} -> {out}")
     return 0
 

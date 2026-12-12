@@ -82,6 +82,8 @@ def test_end_to_end_offline(tmp_path):
     assert clf["low_sample_warning"] == "Fewer than 3 headlines"
     assert clf["label_counts"] == {"positive": 1, "negative": 1, "neutral": 0}
     assert out["tickers"]["UAL"]["aggregate_tone"] == "no headlines"
+    assert out["tickers"]["CLF"]["wsb"]["status"] == "unknown"
+    assert out["wsb"]["error"] == "skipped: offline run"
     assert all(h["names_company"] for h in out["headlines"])
     assert all("No tracked instrument" not in w for h in out["headlines"] for w in h["warnings"])
     # a second run leaves scored batches alone
@@ -127,3 +129,31 @@ def test_a_custom_query_is_not_second_guessed(monkeypatch):
     t = sh.Ticker("CCL", "Carnival Corporation", query="Carnival cruise")
     _, _, info = sh.fetch_headlines(t, lookback_days=7)
     assert info["google_queries"] == ["Carnival cruise"]
+
+
+def test_online_run_adds_wallstreetbets_labels(tmp_path, monkeypatch):
+    board = {"count": 2, "pages": 1, "current_page": 1, "results": [
+        {"rank": 3, "ticker": "UAL", "name": "United Airlines", "mentions": "90", "upvotes": "300",
+         "rank_24h_ago": "40", "mentions_24h_ago": "12"},
+        {"rank": 1, "ticker": "NVDA", "name": "NVIDIA", "mentions": "484", "upvotes": "2594",
+         "rank_24h_ago": "1", "mentions_24h_ago": "1017"}]}
+
+    def fake_get(url, timeout=20.0, retries=2, accept=""):
+        if "apewisdom.io" in url:
+            return json.dumps(board).encode()
+        if "news.google.com" in url:
+            return GOOGLE_XML
+        return YAHOO_XML
+
+    monkeypatch.setattr(sh, "http_get", fake_get)
+    monkeypatch.setattr(sh.wsb.time, "sleep", lambda s: None)
+    inbox, outbox = tmp_path / "inbox", tmp_path / "outbox"
+    inbox.mkdir()
+    (inbox / "b.csv").write_text("ticker,company,aliases\nCLF,Cleveland-Cliffs,Cliffs\nUAL,United Airlines,\n",
+                                 encoding="utf-8")
+    assert sh.main(["--inbox", str(inbox), "--outbox", str(outbox), "--fake-model"]) == 0
+    out = json.loads((outbox / "b.json").read_text(encoding="utf-8"))
+    assert out["tickers"]["UAL"]["wsb"]["status"] == "crowded"
+    assert out["tickers"]["CLF"]["wsb"]["status"] == "quiet"
+    assert [t["ticker"] for t in out["wsb"]["top"]] == ["NVDA", "UAL"]
+    assert out["wsb"]["error"] is None
