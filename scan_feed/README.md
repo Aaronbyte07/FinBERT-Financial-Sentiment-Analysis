@@ -7,7 +7,7 @@ This folder and its workflow live only on the `scan-feed` branch; `main` is unto
 ## How it works
 
 1. The scan pushes `scan_feed/inbox/<YYYY-MM-DD>.csv` listing the names it tracks.
-2. The `scan-feed` workflow checks out the package from `main`, fetches each name's headlines from the last 7 days from Google News and Yahoo Finance RSS, keeps those that name the company, scores them with FinBERT, and commits `scan_feed/outbox/<YYYY-MM-DD>.json`.
+2. The `scan-feed` workflow checks out the package from `main`, fetches each name's headlines from the last 7 days from Google News and Yahoo Finance RSS (retrying Google with a broader query when the default finds fewer than five items), keeps those that name the company, scores them with FinBERT, and commits `scan_feed/outbox/<YYYY-MM-DD>.json`.
 3. The scan reads the JSON and uses it as the news-tone input to its market sentiment factor.
 
 A run takes a few minutes. Every batch gets an outbox file, including when a run fails.
@@ -24,7 +24,7 @@ A run takes a few minutes. Every batch gets an outbox file, including when a run
 
 ## Output: `outbox/<batch>.json`
 
-- `tickers`: one entry per name with the headline count, mean P(positive) and P(negative), mean net score, aggregate tone (the package's signal rule applied to the mean probabilities), label counts, strong-tone counts, uncertain predictions, a low-sample warning below three headlines, and the most negative and most positive headlines.
+- `tickers`: one entry per name with the headline count, mean P(positive) and P(negative), mean net score, aggregate tone (the package's signal rule applied to the mean probabilities), label counts, strong-tone counts, uncertain predictions, a low-sample warning below three headlines, the most negative and most positive headlines, and diagnostics: the Google queries used, items fetched per source and headlines dropped by reason.
 - `headlines`: every scored headline with its probabilities, tone, confidence and the package's uncertainty warnings.
 - Run metadata: model id and revision, the package commit used, thresholds, the package's disclaimer and any fetch errors.
 

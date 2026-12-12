@@ -24,6 +24,7 @@ import traceback
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -42,6 +43,8 @@ USER_AGENT = "Mozilla/5.0 (compatible; finbert-scan-runner/1.0)"
 GOOGLE_NEWS = "https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en"
 YAHOO_RSS = "https://feeds.finance.yahoo.com/rss/2.0/headline?s={ticker}&region=US&lang=en-US"
 _ROUTING_WARNING = "No tracked instrument matched"  # about the package's own instruments, not tickers
+FALLBACK_BELOW = 5  # a default Google query returning fewer items than this is retried more broadly
+_DASHES = re.compile(r"[-\u2010-\u2015]+")
 _NON_ALNUM = re.compile(r"[^a-z0-9 ]+")
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
@@ -164,18 +167,36 @@ def parse_rss(data: bytes, origin: str, ticker: str) -> list[Headline]:
     return items
 
 
-def fetch_headlines(t: Ticker, lookback_days: int) -> tuple[list[Headline], list[str]]:
-    sources = (
-        ("google_news", GOOGLE_NEWS.format(q=urllib.parse.quote_plus(f"{t.search_query} when:{lookback_days}d"))),
-        ("yahoo_rss", YAHOO_RSS.format(ticker=urllib.parse.quote(t.ticker))),
-    )
-    items, errors = [], []
-    for origin, url in sources:
+def fallback_query(t: Ticker) -> str:
+    """Broader, unquoted search for when the default query finds little."""
+    name = " ".join(_DASHES.sub(" ", t.company).split())
+    return f"{name or t.ticker} stock"
+
+
+def fetch_headlines(t: Ticker, lookback_days: int) -> tuple[list[Headline], list[str], dict]:
+    errors: list[str] = []
+
+    def get(origin: str, url: str) -> list[Headline]:
         try:
-            items.extend(parse_rss(http_get(url), origin, t.ticker))
-        except Exception as exc:
+            return parse_rss(http_get(url), origin, t.ticker)
+        except Exception as exc:  # reported per source, never fatal for the batch
             errors.append(f"{origin}: {exc}")
-    return items, errors
+            return []
+
+    def google(query: str) -> list[Headline]:
+        return get("google_news", GOOGLE_NEWS.format(q=urllib.parse.quote_plus(f"{query} when:{lookback_days}d")))
+
+    queries = [t.search_query]
+    google_items = google(t.search_query)
+    if len(google_items) < FALLBACK_BELOW and not t.query:
+        alt = fallback_query(t)
+        if alt != t.search_query:
+            queries.append(alt)
+            google_items += google(alt)
+    yahoo_items = get("yahoo_rss", YAHOO_RSS.format(ticker=urllib.parse.quote(t.ticker)))
+    info = {"google_queries": queries,
+            "fetched": {"google_news": len(google_items), "yahoo_rss": len(yahoo_items)}}
+    return google_items + yahoo_items, errors, info
 
 
 def normalise(text: str) -> str:
@@ -183,26 +204,38 @@ def normalise(text: str) -> str:
 
 
 def select_headlines(t: Ticker, fetched: Sequence[Headline], now: datetime,
-                     lookback_days: int, max_items: int) -> list[Headline]:
+                     lookback_days: int, max_items: int, stats: dict | None = None) -> list[Headline]:
     """Scan-supplied headlines first, then the newest fetched headlines that are
-    recent, name the company, and are not duplicates."""
+    recent, name the company, and are not duplicates. If ``stats`` is given, it
+    receives a count of dropped headlines by reason."""
     cutoff = now - timedelta(days=lookback_days)
     names = {t.ticker: t.keywords}
     newest_first = sorted(fetched, key=lambda h: h.published or _EPOCH, reverse=True)
+    candidates = [*t.provided, *newest_first]
+    dropped: Counter[str] = Counter()
     chosen, seen = [], set()
-    for h in [*t.provided, *newest_first]:
+    for i, h in enumerate(candidates):
+        if len(chosen) >= max_items:
+            dropped["over_cap"] += len(candidates) - i
+            break
         key = normalise(h.text)
         if not key or key in seen:
+            dropped["duplicate"] += 1
             continue
         if h.origin != "scan":
-            if h.published is None or h.published < cutoff or h.published > now + timedelta(hours=1):
+            if h.published is None:
+                dropped["undated"] += 1
+                continue
+            if h.published < cutoff or h.published > now + timedelta(hours=1):
+                dropped["outside_window"] += 1
                 continue
             if not match_instruments(h.text, names):
-                continue  # does not name the company, so likely off-topic
+                dropped["not_naming_company"] += 1  # likely off-topic
+                continue
         seen.add(key)
         chosen.append(h)
-        if len(chosen) >= max_items:
-            break
+    if stats is not None:
+        stats.update(dropped)
     return chosen
 
 
@@ -310,18 +343,25 @@ def process_batch(csv_path: Path, out_path: Path, clf, cfg: SignalConfig,
         tickers, input_warnings = read_watchlist(csv_path)
         selected: list[Headline] = []
         fetch_errors: dict[str, list[str]] = {}
+        diagnostics: dict[str, dict] = {}
         for t in tickers.values():
-            fetched, errors = ([], []) if args.offline else fetch_headlines(t, args.lookback_days)
+            if args.offline:
+                fetched, errors, info = [], [], {"google_queries": [], "fetched": {}}
+            else:
+                fetched, errors, info = fetch_headlines(t, args.lookback_days)
             if errors:
                 fetch_errors[t.ticker] = errors
-            selected.extend(select_headlines(t, fetched, now, args.lookback_days, args.max_per_ticker))
+            dropped: dict[str, int] = {}
+            selected.extend(select_headlines(t, fetched, now, args.lookback_days, args.max_per_ticker, dropped))
+            diagnostics[t.ticker] = {**info, "provided_by_scan": len(t.provided), "dropped": dropped}
         keyword_map = {symbol: t.keywords for symbol, t in tickers.items()}
         results = score_texts([h.text for h in selected], clf, cfg, keyword_map=keyword_map) if selected else []
         pairs = list(zip(selected, results))
         if results and hasattr(clf, "model_revision"):
             payload["model_revision"] = clf.model_revision
         payload["tickers"] = {
-            symbol: summarise(t, [p for p in pairs if p[0].ticker == symbol], cfg)
+            symbol: {**summarise(t, [p for p in pairs if p[0].ticker == symbol], cfg),
+                     "diagnostics": diagnostics[symbol]}
             for symbol, t in tickers.items()
         }
         payload["headlines"] = [headline_record(h, r) for h, r in pairs]

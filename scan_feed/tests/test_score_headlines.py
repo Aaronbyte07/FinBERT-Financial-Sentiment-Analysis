@@ -46,11 +46,13 @@ def test_selection_drops_old_off_topic_and_duplicate_headlines():
     items = sh.parse_rss(GOOGLE_XML, "google_news", "CLF") + sh.parse_rss(YAHOO_XML, "yahoo_rss", "CLF")
     items.append(sh.Headline("CLF", "Cleveland-Cliffs CEO buys shares after succession plan!",
                              items[0].published, "Copy", "", "yahoo_rss"))
-    chosen = sh.select_headlines(t, items, NOW, lookback_days=7, max_items=25)
+    stats = {}
+    chosen = sh.select_headlines(t, items, NOW, lookback_days=7, max_items=25, stats=stats)
     assert [h.text for h in chosen] == [
         "Cleveland-Cliffs CEO buys shares after succession plan",
         "Cleveland-Cliffs names Celso Goncalves CEO",
     ]
+    assert stats == {"duplicate": 1, "not_naming_company": 1, "outside_window": 1}
 
 
 def test_scan_headlines_come_first_and_count_towards_the_cap():
@@ -95,3 +97,33 @@ def test_a_bad_batch_still_writes_an_error_file(tmp_path):
     sh.main(["--inbox", str(inbox), "--outbox", str(outbox), "--offline", "--fake-model"])
     out = json.loads((outbox / "bad.json").read_text(encoding="utf-8"))
     assert out["error"].startswith("ValueError")
+
+
+EMPTY_XML = b"""<?xml version="1.0"?><rss><channel></channel></rss>"""
+
+
+def test_thin_google_results_trigger_a_broader_query(monkeypatch):
+    calls = []
+
+    def fake_get(url, timeout=20.0, retries=2):
+        calls.append(url)
+        if "news.google.com" in url and "%22Cleveland-Cliffs%22" in url:
+            return EMPTY_XML
+        if "news.google.com" in url and "Cleveland+Cliffs+stock" in url:
+            return GOOGLE_XML
+        return YAHOO_XML
+
+    monkeypatch.setattr(sh, "http_get", fake_get)
+    t = sh.Ticker("CLF", "Cleveland-Cliffs", ["Cliffs"])
+    items, errors, info = sh.fetch_headlines(t, lookback_days=7)
+    assert errors == []
+    assert info["google_queries"] == ['"Cleveland-Cliffs"', "Cleveland Cliffs stock"]
+    assert info["fetched"] == {"google_news": 3, "yahoo_rss": 1}
+    assert len(calls) == 3
+
+
+def test_a_custom_query_is_not_second_guessed(monkeypatch):
+    monkeypatch.setattr(sh, "http_get", lambda url, timeout=20.0, retries=2: EMPTY_XML)
+    t = sh.Ticker("CCL", "Carnival Corporation", query="Carnival cruise")
+    _, _, info = sh.fetch_headlines(t, lookback_days=7)
+    assert info["google_queries"] == ["Carnival cruise"]
