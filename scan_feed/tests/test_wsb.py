@@ -53,7 +53,8 @@ def test_every_page_is_read_and_sorted_by_rank():
     assert len(calls) == 2
 
 
-def test_top_list_reports_change():
+def test_top_list_reports_change_and_plain_names():
+    assert wsb.top_list([{"rank": 2, "ticker": "SPY", "name": "SPDR S&amp;P 500 ETF Trust"}])[0]["name"] == "SPDR S&P 500 ETF Trust"
     top = wsb.top_list(ROWS, n=2)
     assert top[0]["ticker"] == "AAA" and top[0]["mention_ratio"] == 1.07
     assert top[1]["mention_ratio"] == 6.0

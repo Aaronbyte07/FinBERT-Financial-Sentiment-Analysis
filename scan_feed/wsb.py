@@ -14,6 +14,7 @@ crowded and pumped names out of its early tiers, never as a reason to buy.
 
 from __future__ import annotations
 
+import html
 import json
 import time
 from collections.abc import Callable, Iterable
@@ -88,7 +89,8 @@ def top_list(rows: Iterable[dict], n: int = TOP_LIST) -> list[dict]:
     out = []
     for r in list(rows)[:n]:
         mentions, before = to_int(r.get("mentions")), to_int(r.get("mentions_24h_ago"))
-        out.append({"rank": to_int(r.get("rank")), "ticker": r.get("ticker"), "name": r.get("name"),
+        out.append({"rank": to_int(r.get("rank")), "ticker": r.get("ticker"),
+                    "name": html.unescape(str(r.get("name") or "")),
                     "mentions_24h": mentions, "mentions_prior_24h": before,
                     "mention_ratio": _ratio(mentions, before)})
     return out
