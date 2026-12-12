@@ -1,0 +1,89 @@
+name: scan-feed
+
+# Lives only on the scan-feed branch. Whenever the early-market scan pushes a
+# batch to scan_feed/inbox/, this scores the headlines with the pretrained
+# FinBERT model through this repo's finbert_sentiment package (latest main)
+# and commits the results to scan_feed/outbox/. Every batch gets an outbox
+# file, even when a run fails, so the scan never waits blind.
+
+on:
+  push:
+    branches: [scan-feed]
+    paths:
+      - "scan_feed/inbox/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scan-feed
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: scan_feed
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the package from main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: finbert
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: finbert/requirements.txt
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-finbert-v1
+
+      - name: Install dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r ../finbert/requirements.txt "pandas>=2.0" pytest
+
+      - name: Offline tests
+        run: pytest -q
+
+      - name: Score new batches
+        env:
+          PYTHONPATH: ${{ github.workspace }}/finbert/src
+        run: python score_headlines.py --finbert-commit "$(git -C ../finbert rev-parse HEAD)"
+
+      - name: Record a failed run for the scan
+        if: failure()
+        run: |
+          mkdir -p outbox
+          for f in inbox/*.csv; do
+            [ -e "$f" ] || continue
+            b=$(basename "$f" .csv)
+            if [ ! -f "outbox/$b.json" ]; then
+              printf '{"batch": "%s", "error": "Workflow run %s failed before scoring finished; see the Actions log."}\n' \
+                "$b" "${{ github.run_id }}" > "outbox/$b.json"
+            fi
+          done
+
+      - name: Commit results
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p outbox
+          git add outbox
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Score scan headlines (run ${{ github.run_id }})"
+          git pull --rebase origin scan-feed
+          git push origin HEAD:scan-feed
